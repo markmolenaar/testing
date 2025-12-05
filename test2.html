@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Test spraak 2</title>
+</head>
+<body>
+  <h1>Test spraak op deze tablet</h1>
+  <p id="info">Nog niet getest.</p>
+  <button onclick="testVoices()">Check stemmen & spreek</button>
+
+  <script>
+    function debug(msg) {
+      const info = document.getElementById("info");
+      info.textContent = msg;
+    }
+
+    function describeVoices(voices) {
+      if (!voices || voices.length === 0) {
+        return "Geen stemmen gevonden.";
+      }
+      const first = voices[0];
+      return "Aantal stemmen: " + voices.length +
+             " | Eerste stem: " + (first.name || "geen naam") +
+             " (" + (first.lang || "onbekende taal") + ")";
+    }
+
+    function doSpeak() {
+      if (!("speechSynthesis" in window)) {
+        debug("Deze browser heeft geen speechSynthesis-ondersteuning.");
+        return;
+      }
+
+      const voices = window.speechSynthesis.getVoices();
+      debug("speechSynthesis aanwezig. " + describeVoices(voices));
+
+      const u = new SpeechSynthesisUtterance("Dit is een test van de Nederlandse stem op deze tablet.");
+      u.lang = "nl-NL";
+
+      u.onstart = () => debug("Spreken gestart. " + describeVoices(window.speechSynthesis.getVoices()));
+      u.onend = () => debug("Spreken klaar. " + describeVoices(window.speechSynthesis.getVoices()));
+      u.onerror = (e) => debug("Fout bij spreken: " + e.error);
+
+      // probeer een Nederlandse stem te kiezen
+      const nlVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith("nl"));
+      if (nlVoices.length > 0) {
+        u.voice = nlVoices[0];
+      }
+
+      window.speechSynthesis.speak(u);
+    }
+
+    function testVoices() {
+      if (!("speechSynthesis" in window)) {
+        debug("Geen speechSynthesis in deze browser.");
+        return;
+      }
+
+      // Sommige browsers laden stemmen pas later
+      const voices1 = window.speechSynthesis.getVoices();
+      if (!voices1 || voices1.length === 0) {
+        debug("Nog geen stemmen geladen. Ik probeer het over 500 milliseconden opnieuw...");
+        setTimeout(() => {
+          const voices2 = window.speechSynthesis.getVoices();
+          debug("Na wachten: " + describeVoices(voices2));
+          doSpeak();
+        }, 500);
+      } else {
+        debug("Direct stemmen gevonden. " + describeVoices(voices1));
+        doSpeak();
+      }
+    }
+  </script>
+</body>
+</html>
